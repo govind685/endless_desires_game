@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endless Desires: The Game</title>
+    <!-- Load Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0c0d11; /* Very dark background */
+        }
+        .gold-glow {
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+        .click-button {
+            transition: transform 0.1s, box-shadow 0.2s;
+            background: linear-gradient(145deg, #f59e0b, #d97706); /* Gold gradient */
+        }
+        .click-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 25px #f59e0b;
+        }
+        .upgrade-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px rgba(245, 158, 11, 0.1);
+        }
+        /* Custom scrollbar for aesthetic */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #d97706;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 text-white">
+
+    <div id="app-container" class="w-full max-w-lg mx-auto bg-gray-900 rounded-3xl p-6 shadow-2xl gold-glow border-2 border-yellow-700/50">
+
+        <!-- Header and Score Display -->
+        <header class="text-center mb-6">
+            <h1 class="text-4xl font-black text-yellow-400">ENDLESS DESIRES</h1>
+            <p class="text-lg text-gray-300">The pursuit of ultimate wealth.</p>
+        </header>
+        
+        <div id="status" class="bg-gray-800 p-4 rounded-xl mb-6 border border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xl font-bold text-yellow-500">Wealth:</span>
+                <span id="coins-display" class="text-3xl font-extrabold text-white">$0</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-sm text-gray-400">Passive Income (CPS):</span>
+                <span id="cps-display" class="text-lg font-semibold text-green-400">0 / sec</span>
+            </div>
+        </div>
+
+        <!-- Main Clicker Button -->
+        <div class="flex justify-center mb-8">
+            <button id="click-button" class="click-button text-gray-900 font-extrabold py-6 px-12 rounded-full text-2xl shadow-lg border-4 border-yellow-700">
+                <span class="text-3xl">💰</span> Click to Accumulate
+            </button>
+        </div>
+
+        <!-- Upgrade Section -->
+        <h2 class="text-2xl font-bold text-yellow-400 mb-4 border-b border-yellow-700/50 pb-2">Investments & Desires</h2>
+        
+        <div id="upgrade-list" class="space-y-4 h-64 overflow-y-scroll custom-scrollbar p-2">
+            <!-- Upgrade cards will be inserted here by JavaScript -->
+        </div>
+
+        <!-- Final Goal / Game End State -->
+        <div id="final-goal" class="mt-6 p-4 bg-purple-900/50 border border-purple-700 rounded-xl" style="display: none;">
+            <h3 class="text-xl font-bold text-purple-300">Ultimate Pursuit</h3>
+            <p class="text-sm text-gray-300 mb-2">The only thing left to buy is the realization of what truly matters.</p>
+            <button id="realization-button" class="w-full py-3 bg-purple-700 text-white font-bold rounded-lg hover:bg-purple-800 transition">
+                Achieve Realization (Cost: $100 Billion)
+            </button>
+            <p id="realization-cost" class="text-center mt-2 text-yellow-300 text-sm"></p>
+        </div>
+        
+        <!-- Game Over Modal (Hidden by default) -->
+        <div id="game-over-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 transition-opacity duration-300 hidden">
+            <div class="bg-gray-800 p-8 rounded-xl max-w-md text-center border-4 border-yellow-500 gold-glow">
+                <h2 class="text-4xl font-black text-yellow-400 mb-4">PURSUIT COMPLETE</h2>
+                <p class="text-xl text-white mb-6">You have achieved all desires. The end is the beginning.</p>
+                <button onclick="location.reload()" class="py-3 px-8 bg-yellow-600 text-gray-900 font-bold rounded-lg hover:bg-yellow-500 transition shadow-xl">
+                    Restart Journey
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Game State Variables ---
+        let coins = 0;
+        let cps = 0; // Coins Per Second
+        let isGameOver = false;
+
+        // --- DOM Elements ---
+        const coinsDisplay = document.getElementById('coins-display');
+        const cpsDisplay = document.getElementById('cps-display');
+        const clickButton = document.getElementById('click-button');
+        const upgradeList = document.getElementById('upgrade-list');
+        const finalGoalSection = document.getElementById('final-goal');
+        const realizationButton = document.getElementById('realization-button');
+        const realizationCostDisplay = document.getElementById('realization-cost');
+        const gameOverModal = document.getElementById('game-over-modal');
+
+        // --- Game Data (Upgrades) ---
+        const upgrades = [
+            { id: 1, name: "Luxury Watch", cost: 100, baseCps: 1, owned: 0, emoji: "⌚" },
+            { id: 2, name: "Designer Clothes", cost: 500, baseCps: 5, owned: 0, emoji: "👔" },
+            { id: 3, name: "Sports Car", cost: 5000, baseCps: 30, owned: 0, emoji: "🏎️" },
+            { id: 4, name: "Small Mansion", cost: 50000, baseCps: 150, owned: 0, emoji: "🏡" },
+            { id: 5, name: "Private Jet", cost: 500000, baseCps: 800, owned: 0, emoji: "✈️" },
+            { id: 6, name: "Media Empire", cost: 5000000, baseCps: 5000, owned: 0, emoji: "📰" },
+            { id: 7, name: "Global Influence", cost: 50000000, baseCps: 25000, owned: 0, emoji: "🌍" },
+        ];
+        
+        const finalCost = 100000000000; // $100 Billion
+
+        // --- Helper Functions ---
+        function formatNumber(num) {
+            if (num >= 1000000000) {
+                return '$' + (num / 1000000000).toFixed(2).replace(/\.00$/, '') + ' B';
+            }
+            if (num >= 1000000) {
+                return '$' + (num / 1000000).toFixed(2).replace(/\.00$/, '') + ' M';
+            }
+            if (num >= 1000) {
+                return '$' + (num / 1000).toFixed(1).replace(/\.0$/, '') + ' K';
+            }
+            return '$' + Math.floor(num).toLocaleString('en-US');
+        }
+
+        function calculateCps() {
+            cps = upgrades.reduce((total, upgrade) => {
+                // Compound interest/scaling: increase cost and CPS for the next purchase
+                return total + (upgrade.baseCps * upgrade.owned);
+            }, 0);
+        }
+
+        function updateDisplay() {
+            coinsDisplay.textContent = formatNumber(coins);
+            cpsDisplay.textContent = `${formatNumber(cps)} / sec`;
+            
+            // Check for game end visibility
+            const totalUpgradesOwned = upgrades.reduce((sum, u) => sum + u.owned, 0);
+            if (totalUpgradesOwned >= 7) {
+                finalGoalSection.style.display = 'block';
+                realizationCostDisplay.textContent = `Required: ${formatNumber(finalCost)}`;
+                
+                // Enable/disable final button
+                realizationButton.disabled = coins < finalCost;
+                realizationButton.classList.toggle('opacity-50', coins < finalCost);
+                realizationButton.classList.toggle('cursor-not-allowed', coins < finalCost);
+            }
+        }
+
+        // --- Core Game Logic ---
+
+        // 1. Clicker function
+        function earnCoin() {
+            if (isGameOver) return;
+            // The base click value can scale slightly with total owned items
+            const clickValue = 1 + Math.floor(upgrades.reduce((sum, u) => sum + u.owned, 0) / 5);
+            coins += clickValue;
+            updateDisplay();
+        }
+
+        // 2. Passive income loop
+        function gameLoop() {
+            if (isGameOver) return;
+            // Add CPS every second (1000 ms)
+            coins += cps;
+            updateDisplay();
+            setTimeout(gameLoop, 1000);
+        }
+
+        // 3. Render and buy upgrades
+        function renderUpgrades() {
+            upgradeList.innerHTML = ''; // Clear existing list
+            
+            upgrades.forEach(upgrade => {
+                const card = document.createElement('div');
+                
+                // Calculate next cost (simple linear increase for clean code)
+                const nextCost = upgrade.cost * (upgrade.owned + 1); 
+
+                card.className = `upgrade-card flex justify-between items-center p-3 rounded-lg border border-gray-700 transition duration-200 ${coins >= nextCost ? 'bg-gray-800' : 'bg-gray-900 opacity-60'}`;
+                
+                card.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="text-3xl mr-3">${upgrade.emoji}</span>
+                        <div>
+                            <p class="text-lg font-semibold text-yellow-300">${upgrade.name}</p>
+                            <p class="text-sm text-gray-400">Own: ${upgrade.owned} | +${upgrade.baseCps} CPS</p>
+                        </div>
+                    </div>
+                    <button id="buy-${upgrade.id}" class="buy-button py-2 px-4 rounded-lg font-bold text-sm transition-colors" 
+                            data-cost="${nextCost}" data-id="${upgrade.id}" ${coins < nextCost ? 'disabled' : ''}>
+                        Buy (${formatNumber(nextCost)})
+                    </button>
+                `;
+                
+                upgradeList.appendChild(card);
+            });
+            
+            // Re-attach event listeners after rendering
+            document.querySelectorAll('.buy-button').forEach(button => {
+                const id = parseInt(button.dataset.id);
+                button.onclick = () => buyUpgrade(id);
+                
+                // Style buy button based on availability
+                const cost = parseInt(button.dataset.cost);
+                if (coins >= cost) {
+                    button.classList.add('bg-green-600', 'hover:bg-green-500', 'text-white');
+                    button.classList.remove('bg-gray-600', 'text-gray-400');
+                } else {
+                    button.classList.add('bg-gray-600', 'text-gray-400');
+                    button.classList.remove('bg-green-600', 'hover:bg-green-500', 'text-white');
+                }
+            });
+        }
+
+        function buyUpgrade(id) {
+            if (isGameOver) return;
+            const upgrade = upgrades.find(u => u.id === id);
+            if (!upgrade) return;
+
+            const nextCost = upgrade.cost * (upgrade.owned + 1);
+
+            if (coins >= nextCost) {
+                coins -= nextCost;
+                upgrade.owned += 1;
+                
+                // Increase cost for the next one
+                upgrade.cost = nextCost; 
+                
+                calculateCps();
+                updateDisplay();
+                renderUpgrades(); // Re-render to update owned count and next cost
+            }
+        }
+        
+        function achieveRealization() {
+            if (isGameOver) return;
+            if (coins >= finalCost) {
+                coins -= finalCost;
+                isGameOver = true;
+                updateDisplay();
+                
+                // Show the "Game Over" success modal
+                gameOverModal.classList.remove('hidden');
+            } else {
+                // In a real app, use a custom modal here, not alert.
+                // Since this is a core file, we'll just log an error/do nothing.
+                console.error("Not enough wealth for realization!");
+            }
+        }
+
+        // --- Initialization ---
+        
+        // Initial setup on window load
+        window.onload = function() {
+            // Set event listeners
+            clickButton.addEventListener('click', earnCoin);
+            realizationButton.addEventListener('click', achieveRealization);
+            
+            // Start the game loop and UI refresh
+            calculateCps();
+            updateDisplay();
+            renderUpgrades();
+            gameLoop(); // Starts the passive income timer
+            
+            // Re-render upgrades every 2 seconds to ensure buy button status is updated
+            setInterval(renderUpgrades, 2000); 
+        };
+
+    </script>
+</body>
+</html>
